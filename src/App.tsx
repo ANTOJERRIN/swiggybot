@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { Bot, User, Mail, ChefHat, MapPin, Star, Clock } from 'lucide-react';
+import { Bot, User, ChefHat, Star, Clock } from 'lucide-react';
 
 interface UserData {
   username: string;
-  email: string;
   favoriteFood: string;
 }
 
@@ -43,13 +42,15 @@ function App() {
   const [step, setStep] = useState(1);
   const [userData, setUserData] = useState<UserData>({
     username: '',
-    email: '',
     favoriteFood: ''
   });
 
+  const [shortlist, setShortlist] = useState<number[]>([]);
+
   const handleUserSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (userData.username && userData.email) {
+    if (userData.username.trim()) {
+      setUserData(prev => ({ ...prev, username: prev.username.trim() }));
       setStep(2);
     }
   };
@@ -61,7 +62,14 @@ function App() {
 
   const resetApp = () => {
     setStep(1);
-    setUserData({ username: '', email: '', favoriteFood: '' });
+    setUserData({ username: '', favoriteFood: '' });
+    setShortlist([]);
+  };
+
+  const toggleShortlist = (id: number) => {
+    setShortlist(current => current.includes(id)
+      ? current.filter(saved => saved !== id)
+      : [...current, id]);
   };
 
   return (
@@ -92,7 +100,7 @@ function App() {
       </header>
 
       <main className="container mx-auto px-4 py-8">
-        {/* Step 1: User Registration */}
+        {/* Step 1: Display name */}
         {step === 1 && (
           <div className="max-w-md mx-auto">
             <div className="bg-black/30 backdrop-blur-sm rounded-2xl p-8 border border-red-500/30">
@@ -101,17 +109,19 @@ function App() {
                   <Bot className="w-10 h-10 text-white animate-bounce" />
                 </div>
                 <h2 className="text-3xl font-bold text-white mb-2">Welcome to SwiggyBot!</h2>
-                <p className="text-red-300">Let's get you started with personalized food recommendations</p>
+                <p className="text-red-300">Enter a display name to browse sample food recommendations.</p>
               </div>
 
               <form onSubmit={handleUserSubmit} className="space-y-6">
                 <div>
-                  <label className="block text-white font-semibold mb-2">
+                  <label htmlFor="display-name" className="block text-white font-semibold mb-2">
                     <User className="w-4 h-4 inline mr-2" />
                     Username
                   </label>
                   <input
+                    id="display-name"
                     type="text"
+                    maxLength={80}
                     value={userData.username}
                     onChange={(e) => setUserData(prev => ({ ...prev, username: e.target.value }))}
                     className="w-full bg-black/50 border border-red-500/50 rounded-lg px-4 py-3 text-white placeholder-red-300/50 focus:outline-none focus:border-red-400 focus:ring-2 focus:ring-red-400/20"
@@ -120,23 +130,9 @@ function App() {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-white font-semibold mb-2">
-                    <Mail className="w-4 h-4 inline mr-2" />
-                    Email ID
-                  </label>
-                  <input
-                    type="email"
-                    value={userData.email}
-                    onChange={(e) => setUserData(prev => ({ ...prev, email: e.target.value }))}
-                    className="w-full bg-black/50 border border-red-500/50 rounded-lg px-4 py-3 text-white placeholder-red-300/50 focus:outline-none focus:border-red-400 focus:ring-2 focus:ring-red-400/20"
-                    placeholder="Enter your email"
-                    required
-                  />
-                </div>
-
                 <button
                   type="submit"
+                  disabled={!userData.username.trim()}
                   className="w-full bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white font-bold py-4 rounded-lg transform hover:scale-105 transition-all duration-200 shadow-lg"
                 >
                   Continue
@@ -188,9 +184,20 @@ function App() {
                 <div className="absolute -top-2 -right-2 text-4xl">🍽️</div>
               </div>
               <h2 className="text-4xl font-bold text-white mb-4">
-                Perfect! Here are the best {userData.favoriteFood} places for you! 🤖
+                Sample {userData.favoriteFood} recommendations
               </h2>
-              <p className="text-xl text-red-300">Hand-picked by our AI food expert</p>
+              <p className="text-xl text-red-300">Browse the demo catalogue and save a shortlist.</p>
+              <p role="status" className="mt-3 text-white">{shortlist.length} shortlisted</p>
+              {shortlist.length > 0 && (
+                <ul aria-label="Shortlisted restaurants" className="mt-2 text-red-200">
+                  {Object.values(restaurants).flat().filter(restaurant => shortlist.includes(restaurant.id)).map(restaurant => (
+                    <li key={restaurant.id}>{restaurant.name}</li>
+                  ))}
+                </ul>
+              )}
+              <button onClick={() => setStep(2)} className="mt-4 rounded-lg border border-red-400 px-4 py-2 text-white">
+                Change cuisine
+              </button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -220,14 +227,14 @@ function App() {
                         <Clock className="w-4 h-4" />
                         <span className="text-sm">{restaurant.deliveryTime}</span>
                       </div>
-                      <div className="flex items-center space-x-1 text-gray-300">
-                        <MapPin className="w-4 h-4" />
-                        <span className="text-sm">2.5 km</span>
-                      </div>
                     </div>
                     
-                    <button className="w-full mt-4 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white font-bold py-3 rounded-lg transition-all duration-200 transform hover:scale-105">
-                      Order Now
+                    <button
+                      onClick={() => toggleShortlist(restaurant.id)}
+                      aria-pressed={shortlist.includes(restaurant.id)}
+                      aria-label={`Shortlist ${restaurant.name}`}
+                      className="w-full mt-4 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white font-bold py-3 rounded-lg transition-all duration-200 transform hover:scale-105">
+                      {shortlist.includes(restaurant.id) ? 'Shortlisted' : 'Add to shortlist'}
                     </button>
                   </div>
                 </div>
